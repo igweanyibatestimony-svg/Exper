@@ -1,101 +1,197 @@
-const balanceEl = document.getElementById("balance"); // FIXED
-const incomeAmountEl = document.getElementById("income-amount"); // FIXED
-const expenseAmountEl = document.getElementById("expense-amount"); // FIXED
-const transactionListEl = document.getElementById("transaction-list"); // FIXED
-const transactionformEl = document.getElementById("transaction-form"); // FIXED
-const descriptionEl = document.getElementById("description"); // FIXED
-const amountEl = document.getElementById("amount"); // FIXED
+"use strict";
 
-let transactions = JSON.parse(localStorage.getItem("transactions")) || []; // FIXED
-transactionformEl.addEventListener("submit", addTransaction); // FIXED
+const STORAGE_KEY = "exper-transactions";
+const LEGACY_STORAGE_KEY = "transactions";
+const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-function addTransaction(e) {
-    e.preventDefault();
+const elements = {
+  balance: document.getElementById("balance"),
+  income: document.getElementById("income-amount"),
+  expenses: document.getElementById("expense-amount"),
+  form: document.getElementById("transaction-form"),
+  description: document.getElementById("description"),
+  amount: document.getElementById("amount"),
+  category: document.getElementById("category"),
+  message: document.getElementById("form-message"),
+  list: document.getElementById("transaction-list"),
+  empty: document.getElementById("empty-state"),
+  count: document.getElementById("transaction-count"),
+  search: document.getElementById("search-transactions"),
+  typeFilter: document.getElementById("type-filter"),
+  clear: document.getElementById("clear-button"),
+  export: document.getElementById("export-button")
+};
 
-    const description = descriptionEl.value.trim();
-    const amount = parseFloat(amountEl.value);
+let transactions = loadTransactions();
 
-    // FIX: Push a new object into the array
-    transactions.push({
-        id: Date.now(),
-        description,
-        amount
-    });
-
-    localStorage.setItem("transactions", JSON.stringify(transactions)); // FIXED
-
-    updateTransactionList();
-    updateSummary();
-    transactionformEl.reset();
+function loadTransactions() {
+  try {
+    const savedValue = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY) ?? "[]";
+    const saved = JSON.parse(savedValue);
+    if (!Array.isArray(saved)) throw new Error("Saved data is not a list");
+    return saved.filter(isValidTransaction).map(normalizeTransaction);
+  } catch (error) {
+    showMessage("Saved transactions could not be read. Start with a new entry.");
+    return [];
+  }
 }
 
-function updateTransactionList() {
-    transactionListEl.innerHTML = '';
-
-    const sortedTransactions = [...transactions].reverse();
-
-    sortedTransactions.forEach((transaction) => {
-        // FIX: The variable name here should be 'element', not 'transactionListEl'
-        const element = createTransactionElement(transaction);
-        // FIX: Append the created element to the actual list element
-        transactionListEl.appendChild(element); 
-    });
+function isValidTransaction(item) {
+  return item && (typeof item.id === "string" || typeof item.id === "number") && typeof item.description === "string" && Number.isFinite(Number(item.amount));
 }
 
-function createTransactionElement(transaction) {
-    const li = document.createElement("li");
-    li.classList.add("transaction");
-    li.classList.add(transaction.amount > 0 ? "income" : "expense");
-    li.innerHTML = `
-        <span>${transaction.description}</span>
-        <span>
-            ${formatCurrency(transaction.amount)}
-            <button class="delete-btn" onclick="removeTransaction('${transaction.id}')">x</button>
-        </span>
-    `;
-    return li;
+function normalizeTransaction(item) {
+  return {
+    id: String(item.id),
+    description: item.description.slice(0, 80),
+    amount: Number(item.amount),
+    category: typeof item.category === "string" && item.category ? item.category.slice(0, 40) : "General"
+  };
+}
+
+function saveTransactions() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    return true;
+  } catch (error) {
+    showMessage("Your browser could not save this transaction. Check available storage.");
+    return false;
+  }
+}
+
+function formatCurrency(amount) {
+  return currency.format(amount);
+}
+
+function showMessage(message) {
+  elements.message.textContent = message;
 }
 
 function updateSummary() {
-    // FIX: Use parentheses for reduce
-    const balance = transactions.reduce((acc, transaction) => acc + transaction.amount, 0); 
-    
-    // FIX: Filter for income (amount > 0) AND reduce the result
-    const income = transactions
-        .filter(transaction => transaction.amount > 0)
-        .reduce((acc, transaction) => acc + transaction.amount, 0);
+  const totals = transactions.reduce((summary, transaction) => {
+    summary.balance += transaction.amount;
+    if (transaction.amount > 0) summary.income += transaction.amount;
+    if (transaction.amount < 0) summary.expenses += transaction.amount;
+    return summary;
+  }, { balance: 0, income: 0, expenses: 0 });
 
-    // FIX: Filter for expenses (amount < 0) AND reduce the result
-    const expenses = transactions
-        .filter(transaction => transaction.amount < 0)
-        .reduce((acc, transaction) => acc + transaction.amount, 0); // Note: expenses will be negative here
-
-    balanceEl.textContent = formatCurrency(balance);
-    // Display income as positive
-    incomeAmountEl.textContent = formatCurrency(income); 
-    // Display expenses as positive (using Math.abs)
-    expenseAmountEl.textContent = formatCurrency(Math.abs(expenses)); 
+  elements.balance.textContent = formatCurrency(totals.balance);
+  elements.income.textContent = formatCurrency(totals.income);
+  elements.expenses.textContent = formatCurrency(Math.abs(totals.expenses));
 }
 
-function formatCurrency(number) {
-    // FIX: Use parentheses for Intl.NumberFormat constructor call
-    return new Intl.NumberFormat("en-us", 
-        {
-            style: "currency",
-            currency: "USD", // Corrected the typo from "USO" to "USD"
-        }
-    ).format(number);
+function getVisibleTransactions() {
+  const query = elements.search.value.trim().toLocaleLowerCase();
+  const type = elements.typeFilter.value;
+  return transactions.filter((transaction) => {
+    const matchesType = type === "all" || (type === "income" ? transaction.amount > 0 : transaction.amount < 0);
+    const searchable = `${transaction.description} ${transaction.category}`.toLocaleLowerCase();
+    return matchesType && searchable.includes(query);
+  }).slice().reverse();
 }
 
-function removeTransaction(id) { // This function should be 'removeTransaction' (lowercase 't') to match the onclick call
-    // FIX: Use parentheses for filter and compare IDs correctly
-    transactions = transactions.filter(transaction => transaction.id !== id);
-    
-    localStorage.setItem("transactions", JSON.stringify(transactions));
-    updateTransactionList();
-    updateSummary();
+function createTransactionElement(transaction) {
+  const item = document.createElement("li");
+  const type = transaction.amount > 0 ? "income" : "expense";
+  item.className = `transaction ${type}`;
+
+  const main = document.createElement("div");
+  main.className = "transaction-main";
+  const description = document.createElement("span");
+  description.className = "transaction-description";
+  description.textContent = transaction.description;
+  const category = document.createElement("span");
+  category.className = "transaction-category";
+  category.textContent = transaction.category;
+  main.append(description, category);
+
+  const side = document.createElement("div");
+  side.className = "transaction-side";
+  const amount = document.createElement("span");
+  amount.className = "transaction-amount";
+  amount.textContent = formatCurrency(transaction.amount);
+  const remove = document.createElement("button");
+  remove.className = "delete-button";
+  remove.type = "button";
+  remove.textContent = "×";
+  remove.setAttribute("aria-label", `Delete ${transaction.description}`);
+  remove.addEventListener("click", () => removeTransaction(transaction.id));
+  side.append(amount, remove);
+  item.append(main, side);
+  return item;
 }
 
-// Initial calls to populate the list and summary on page load
-updateTransactionList();
+function renderTransactions() {
+  const visible = getVisibleTransactions();
+  elements.list.replaceChildren(...visible.map(createTransactionElement));
+  const hasTransactions = transactions.length > 0;
+  elements.empty.hidden = visible.length > 0;
+  elements.empty.textContent = hasTransactions ? "No transactions match your search or filter." : "Add your first income or expense to see it here.";
+  elements.count.textContent = `${transactions.length} transaction${transactions.length === 1 ? "" : "s"} saved`;
+  elements.clear.hidden = !hasTransactions;
+  elements.export.disabled = !hasTransactions;
+}
+
+function addTransaction(event) {
+  event.preventDefault();
+  showMessage("");
+  const description = elements.description.value.trim();
+  const amount = Number(elements.amount.value);
+  if (!description) return showMessage("Enter a description for this transaction.");
+  if (!Number.isFinite(amount) || amount === 0) return showMessage("Enter an amount other than zero.");
+
+  const transaction = { id: window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`, description, amount, category: elements.category.value };
+  transactions.push(transaction);
+  if (!saveTransactions()) {
+    transactions.pop();
+    return;
+  }
+  elements.form.reset();
+  updateSummary();
+  renderTransactions();
+  elements.description.focus();
+}
+
+function removeTransaction(id) {
+  const nextTransactions = transactions.filter((transaction) => transaction.id !== id);
+  if (nextTransactions.length === transactions.length) return;
+  const original = transactions;
+  transactions = nextTransactions;
+  if (!saveTransactions()) {
+    transactions = original;
+    return;
+  }
+  updateSummary();
+  renderTransactions();
+}
+
+function clearTransactions() {
+  if (!transactions.length || !window.confirm("Clear all saved transactions? This cannot be undone.")) return;
+  const original = transactions;
+  transactions = [];
+  if (!saveTransactions()) {
+    transactions = original;
+    return;
+  }
+  updateSummary();
+  renderTransactions();
+}
+
+function exportTransactions() {
+  const file = new Blob([JSON.stringify(transactions, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = "exper-transactions.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(link.href);
+}
+
+elements.form.addEventListener("submit", addTransaction);
+elements.search.addEventListener("input", renderTransactions);
+elements.typeFilter.addEventListener("change", renderTransactions);
+elements.clear.addEventListener("click", clearTransactions);
+elements.export.addEventListener("click", exportTransactions);
 updateSummary();
+renderTransactions();

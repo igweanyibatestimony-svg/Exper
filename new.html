@@ -1,48 +1,109 @@
-<!DOCTYPE html>
-<head>
-    <title>EXPER</title>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Track personal income and expenses locally in your browser.">
+    <title>Tracker · Exper</title>
     <link rel="stylesheet" href="new.css">
-    </head>
-    <body>
-       <div class="container">
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to tracker</a>
+    <header class="site-header">
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="brand" href="index.html" aria-label="Exper home">Exper</a>
+        <div class="nav-links">
+          <a href="index.html">Home</a>
+          <a href="new.html" aria-current="page">Tracker</a>
+          <a href="guide.html">Guide</a>
+        </div>
+      </nav>
+    </header>
 
-        <h1>EXPENSE TRACKER</h1>
-       <div class="balance-container">
-        <h2>Your Balance</h2>
-        <h1 id="balance">$0.00</h1>
-        <div class="summary">
-            <div class="income">
-                <h3>income</h3>
-                <p id="income-amount">$0.00</p>
+    <main id="main-content" class="app-shell">
+      <section class="page-intro" aria-labelledby="tracker-title">
+        <p class="eyebrow">Personal finance, kept simple</p>
+        <h1 id="tracker-title">Expense tracker</h1>
+        <p>Record what comes in and goes out. Your data stays in this browser.</p>
+      </section>
+
+      <section class="balance-card" aria-labelledby="balance-label">
+        <p id="balance-label" class="balance-label">Current balance</p>
+        <p id="balance" class="balance-amount" aria-live="polite">$0.00</p>
+        <div class="summary" aria-label="Income and expense totals">
+          <div class="summary-item income-summary">
+            <span>Income</span>
+            <strong id="income-amount">$0.00</strong>
+          </div>
+          <div class="summary-item expense-summary">
+            <span>Expenses</span>
+            <strong id="expense-amount">$0.00</strong>
+          </div>
+        </div>
+      </section>
+
+      <div class="tracker-grid">
+        <section class="panel transaction-panel" aria-labelledby="transactions-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="transactions-title">Transactions</h2>
+              <p id="transaction-count" class="muted" aria-live="polite">No transactions yet</p>
             </div>
-            <div class="expenses">
-                <h3>Expenses</h3>
-                <p id="expense-amount">$0.00</p>
+            <button id="export-button" class="button button-secondary" type="button" disabled>Export</button>
+          </div>
+
+          <div class="filters" aria-label="Filter transactions">
+            <label class="visually-hidden" for="search-transactions">Search transactions</label>
+            <input id="search-transactions" type="search" placeholder="Search transactions">
+            <label class="visually-hidden" for="type-filter">Filter by type</label>
+            <select id="type-filter">
+              <option value="all">All types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expenses</option>
+            </select>
+          </div>
+
+          <p id="empty-state" class="empty-state">Add your first income or expense to see it here.</p>
+          <ul id="transaction-list" class="transaction-list" aria-label="Saved transactions"></ul>
+          <button id="clear-button" class="text-button" type="button" hidden>Clear all transactions</button>
+        </section>
+
+        <section class="panel form-panel" aria-labelledby="add-title">
+          <h2 id="add-title">Add a transaction</h2>
+          <p class="muted">Use a positive amount for income and a negative amount for an expense.</p>
+          <form id="transaction-form" novalidate>
+            <div class="form-group">
+              <label for="description">Description</label>
+              <input id="description" name="description" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Weekly groceries" required>
             </div>
-        </div>
-       </div>
-       <div class="main-content">
-        <div class="transaction-container">
-            <h2>Transactions</h2>
-            <ul id="transaction-list">
-            </ul>
-        </div>
-        <div class="form-container">
-            <h2>Add transaction</h2>
-            <form id="transaction-form">
-                <div class="form-group">
-                    <label for="description">Description</label>
-                    <input type="text"id="description" placeholder="Enter description..."required/>
-                </div>
-                      <label for="amount">Amount</label>
-                    <input type="number"id="amount" placeholder="Enter amount..."required/>
-                    <small>use negative (-) for expenses</small>
-                 <button type="submit">Add transaction</button>
-                </div>
-            </form>
-        </div>
-       </div>
-       </div> 
-       <script src="java-1.js"></script>
-    </body>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="amount">Amount (USD)</label>
+                <input id="amount" name="amount" type="number" inputmode="decimal" step="0.01" placeholder="e.g. -24.50" required>
+              </div>
+              <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category">
+                  <option value="General">General</option>
+                  <option value="Food">Food</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Housing">Housing</option>
+                  <option value="Bills">Bills</option>
+                  <option value="Health">Health</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Salary">Salary</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+            <p id="form-message" class="form-message" role="alert" aria-live="assertive"></p>
+            <button class="button button-primary" type="submit">Add transaction</button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">Exper stores your entries locally on this device.</footer>
+    <script src="java-1.js" defer></script>
+  </body>
 </html>
